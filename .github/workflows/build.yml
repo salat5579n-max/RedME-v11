@@ -1,0 +1,15 @@
+name: RedME ISO
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: tar xzf redme-os-v11.tar.gz
+      - run: docker run --rm --privileged -v "$PWD/redme:/w" -w /w debian:trixie sh build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: redme-iso
+          path: redme/*.iso
+          if-no-files-found: error
+          compression-level: 0
