@@ -1,0 +1,14 @@
+#!/bin/sh
+export XDG_CURRENT_DESKTOP=RedME
+# докладываем недостающие настройки RedME, свои файлы не трогаем
+cp -rn /etc/skel/. "$HOME"/ 2>/dev/null
+hsetroot -solid "#24273a"
+if [ -f "$HOME/.config/redme/wallpaper" ]; then redme-wallpaper --play &
+else pcmanfm --desktop &
+fi
+lxpolkit &
+dunst &
+light-locker &
+picom --config /etc/redme/picom.conf &
+redme-panel &
+exec openbox --config-file /etc/redme/openbox.xml

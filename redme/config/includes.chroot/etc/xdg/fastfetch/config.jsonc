@@ -1,0 +1,6 @@
+{
+  "logo": { "type": "file", "source": "/usr/share/redme/cherry.txt",
+            "color": { "1": "red", "2": "green" } },
+  "modules": ["title", "separator", { "type": "os", "format": "RedME OS {arch}" }, "kernel", "uptime", "packages",
+              "shell", "wm", "terminal", "cpu", "gpu", "memory", "disk", "break", "colors"]
+}

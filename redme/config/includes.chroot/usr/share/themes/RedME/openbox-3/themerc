@@ -1,0 +1,30 @@
+border.width: 1
+padding.width: 10
+padding.height: 8
+window.handle.width: 0
+window.active.border.color: #a3183a
+window.inactive.border.color: #3a0b17
+window.active.title.bg: flat solid
+window.active.title.bg.color: #4d1020
+window.inactive.title.bg: flat solid
+window.inactive.title.bg.color: #2a0811
+window.active.label.bg: parentrelative
+window.inactive.label.bg: parentrelative
+window.active.label.text.color: #f4d7dc
+window.inactive.label.text.color: #a0707a
+window.label.text.justify: center
+window.active.button.*.bg: parentrelative
+window.inactive.button.*.bg: parentrelative
+window.active.button.*.image.color: #ff5a6e
+window.inactive.button.*.image.color: #a0707a
+window.active.button.hover.bg: flat solid
+window.active.button.hover.bg.color: #a3183a
+window.active.button.hover.image.color: #ffffff
+menu.items.bg: flat solid
+menu.items.bg.color: #4d1020
+menu.items.text.color: #cad3f5
+menu.items.active.bg: flat solid
+menu.items.active.bg.color: #a3183a
+menu.items.active.text.color: #ffffff
+window.client.padding.width: 0
+window.client.padding.height: 0

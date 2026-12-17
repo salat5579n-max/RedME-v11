@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Магазин
+Exec=gnome-software
+Icon=org.gnome.Software

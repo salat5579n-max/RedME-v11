@@ -1,0 +1,4 @@
+[Desktop Entry]
+Name=RedME
+Exec=/usr/local/bin/redme-session
+Type=Application

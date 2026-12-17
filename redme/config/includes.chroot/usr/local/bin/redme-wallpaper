@@ -1,0 +1,58 @@
+#!/usr/bin/python3
+"""Видеообои без звука. Без аргументов: выбор файла. --play: показ."""
+import os, signal, subprocess, sys
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("GdkX11", "3.0")
+from gi.repository import Gtk, Gdk, GdkX11, GLib
+
+SAVED = os.path.expanduser("~/.config/redme/wallpaper")
+
+def play():
+    with open(SAVED) as f:
+        video = f.read().rstrip("\n")
+    win = Gtk.Window(type_hint=Gdk.WindowTypeHint.DESKTOP, decorated=False)
+    screen = win.get_screen()
+    win.set_default_size(screen.get_width(), screen.get_height())
+    win.move(0, 0)
+    area = Gtk.DrawingArea()
+    win.add(area)
+    win.show_all()
+    area.get_window().ensure_native()
+    Gdk.Display.get_default().sync()
+    mpv = subprocess.Popen(["mpv", "--wid=%d" % area.get_window().get_xid(), "--no-config",
+        "--no-audio", "--vo=gpu,xv,x11", "--loop-file=inf", "--panscan=1.0", "--hwdec=auto-safe",
+        "--no-osc", "--no-input-default-bindings", "--really-quiet", "--", video])
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, Gtk.main_quit)
+    try:
+        Gtk.main()
+    finally:
+        mpv.terminate()
+
+def choose():
+    dialog = Gtk.FileChooserDialog(title="Видеообои", action=Gtk.FileChooserAction.OPEN)
+    dialog.add_buttons("Убрать видео", Gtk.ResponseType.REJECT,
+                       "Отмена", Gtk.ResponseType.CANCEL, "Поставить", Gtk.ResponseType.OK)
+    mp4 = Gtk.FileFilter()
+    mp4.set_name("Видео MP4")
+    mp4.add_pattern("*.[mM][pP]4")
+    dialog.add_filter(mp4)
+    answer, video = dialog.run(), dialog.get_filename()
+    dialog.destroy()
+    if answer == Gtk.ResponseType.OK and video:
+        stop()
+        os.makedirs(os.path.dirname(SAVED), exist_ok=True)
+        with open(SAVED, "w") as f:
+            f.write(video)
+        subprocess.run(["pcmanfm", "--desktop-off"])
+        subprocess.Popen([sys.argv[0], "--play"], start_new_session=True)
+    elif answer == Gtk.ResponseType.REJECT:
+        stop()
+        if os.path.exists(SAVED):
+            os.remove(SAVED)
+        subprocess.Popen(["pcmanfm", "--desktop"], start_new_session=True)
+
+def stop():
+    subprocess.run(["pkill", "-f", "redme-wallpaper --play"])
+
+play() if "--play" in sys.argv else choose()

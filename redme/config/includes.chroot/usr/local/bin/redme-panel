@@ -1,0 +1,171 @@
+#!/usr/bin/python3
+"""Панель рабочего стола RedME OS: меню, окна, часы, выход."""
+import glob, subprocess, time
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Wnck", "3.0")
+from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Wnck
+
+HEIGHT = 46
+CSS = b"""
+window { background: linear-gradient(#4d1020, #2a0811); }
+button { background: none; border: none; box-shadow: none; text-shadow: none; color: #fbe9ec; padding: 2px 10px; border-radius: 8px; }
+button:hover { background: #8f1730; }
+button label, label { color: #fbe9ec; }
+button.start { padding: 0; }
+button.start:hover { background: none; -gtk-icon-effect: highlight; }
+button.app { padding: 10px 4px; }
+entry { background: #1c060c; color: #fbe9ec; border: 1px solid #c8102e; border-radius: 18px; padding: 8px 14px; box-shadow: none; caret-color: #fbe9ec; }
+"""
+
+def button(text, action):
+    b = Gtk.Button(label=text)
+    b.connect("clicked", action)
+    return b
+
+def popup(widget, items):
+    menu = Gtk.Menu()
+    for text, action in items:
+        item = Gtk.MenuItem(label=text)
+        item.connect("activate", action)
+        menu.append(item)
+    menu.show_all()
+    menu.popup_at_widget(widget, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+
+def app_button(app):
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    icon = app.get_icon() or Gio.ThemedIcon.new("application-x-executable")
+    image = Gtk.Image.new_from_gicon(icon, Gtk.IconSize.DIALOG)
+    image.set_pixel_size(40)
+    label = Gtk.Label(label=app.get_display_name(), max_width_chars=12, ellipsize=Pango.EllipsizeMode.END)
+    box.add(image)
+    box.add(label)
+    b = Gtk.Button()
+    b.add(box)
+    b.set_tooltip_text(app.get_display_name())
+    b.connect("clicked", lambda _: (start_menu.hide(), app.launch([], None)))
+    return b
+
+def fill(*_):
+    for child in grid.get_children():
+        child.destroy()
+    query = search.get_text().lower()
+    apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show() and query in a.get_display_name().lower()),
+                  key=lambda a: a.get_display_name().lower())
+    for app in apps:
+        b = app_button(app)
+        b.get_style_context().add_class("app")
+        grid.add(b)
+    grid.show_all()
+
+def first_app(_):
+    found = grid.get_children()
+    if found:
+        found[0].get_child().clicked()
+
+def toggle_menu(_):
+    if start_menu.get_visible():
+        start_menu.hide()
+        return
+    search.set_text("")
+    fill()
+    start_menu.show_all()
+    start_menu.move(win.get_position()[0] + 6, win.get_position()[1] + HEIGHT + 4)
+    start_menu.present_with_time(Gtk.get_current_event_time())
+    search.grab_focus()
+
+def power_menu(widget):
+    run = lambda *cmd: lambda _: subprocess.Popen(cmd)
+    popup(widget, [("Заблокировать", run("dm-tool", "lock")),
+                   ("Сон", run("systemctl", "suspend")),
+                   ("Выйти", run("openbox", "--exit")),
+                   ("Перезагрузить", run("systemctl", "reboot")),
+                   ("Выключить", run("systemctl", "poweroff"))])
+
+win = Gtk.Window(type_hint=Gdk.WindowTypeHint.DOCK, decorated=False)
+screen = Gdk.Screen.get_default()
+style = Gtk.CssProvider()
+style.load_from_data(CSS)
+Gtk.StyleContext.add_provider_for_screen(screen, style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+def place(*_):
+    display = Gdk.Display.get_default()
+    geo = (display.get_primary_monitor() or display.get_monitor(0)).get_geometry()
+    win.set_size_request(geo.width, HEIGHT)
+    win.resize(geo.width, HEIGHT)
+    win.move(geo.x, geo.y)
+
+box = Gtk.Box(spacing=4)
+start = Gtk.Button()
+start.add(Gtk.Image.new_from_file("/usr/share/redme/start.png"))
+start.get_style_context().add_class("start")
+start.connect("clicked", toggle_menu)
+box.pack_start(start, False, False, 6)
+
+start_menu = Gtk.Window(decorated=False, skip_taskbar_hint=True, skip_pager_hint=True,
+                        type_hint=Gdk.WindowTypeHint.DIALOG)
+start_menu.set_default_size(520, 460)
+start_menu.set_keep_above(True)
+page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin=14)
+search = Gtk.SearchEntry(placeholder_text="Найти программу…")
+search.connect("search-changed", fill)
+search.connect("activate", first_app)
+grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
+                   min_children_per_line=4, max_children_per_line=4, valign=Gtk.Align.START)
+scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+scroll.add(grid)
+page.pack_start(search, False, False, 0)
+page.pack_start(scroll, True, True, 0)
+start_menu.add(page)
+start_menu.connect("focus-out-event", lambda *_: start_menu.hide())
+start_menu.connect("key-press-event", lambda w, e: e.keyval == Gdk.KEY_Escape and (w.hide() or True))
+tasks = Gtk.Box(spacing=2)
+box.pack_start(tasks, True, True, 0)
+clock = Gtk.Label()
+box.pack_end(button("⏻", power_menu), False, False, 0)
+box.pack_end(clock, False, False, 8)
+battery = Gtk.Label()
+box.pack_end(battery, False, False, 4)
+box.pack_end(button("Звук", lambda _: subprocess.Popen(["pavucontrol"])), False, False, 0)
+box.pack_end(button("Сеть", lambda _: subprocess.Popen(["lxterminal", "-e", "nmtui"])), False, False, 0)
+win.add(box)
+
+wnck = Wnck.Screen.get_default()
+
+def toggle(_, w):
+    if w.is_active():
+        w.minimize()
+    else:
+        w.activate(Gtk.get_current_event_time())
+
+shown = None
+
+def tick():
+    global shown
+    clock.set_text(time.strftime("%d.%m  %H:%M"))
+    levels = []
+    for path in glob.glob("/sys/class/power_supply/BAT*/capacity"):
+        try:
+            with open(path) as f:
+                levels.append("АКБ " + f.read().strip() + "%")
+        except OSError:
+            pass
+    battery.set_text("  ".join(levels))
+    windows = [(w, w.get_name()) for w in wnck.get_windows() if not w.is_skip_tasklist()]
+    state = [(w.get_xid(), name) for w, name in windows]
+    if state == shown:
+        return True
+    shown = state
+    for child in tasks.get_children():
+        child.destroy()
+    for w, name in windows:
+            tasks.pack_start(button(name[:24], lambda b, w=w: toggle(b, w)), False, False, 0)
+    tasks.show_all()
+    return True
+
+place()
+screen.connect("monitors-changed", place)
+win.show_all()
+tick()
+GLib.timeout_add_seconds(1, tick)
+Gtk.main()

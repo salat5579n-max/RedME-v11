@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+mkdir -p /etc/redme
+# место под панель сверху
+sed '/<margins>/,/<\/margins>/ s|<top>0</top>|<top>46</top>|' /etc/xdg/openbox/rc.xml > /etc/redme/openbox.xml
+# клавиши громкости
+keys=''
+for k in 'RaiseVolume set-volume 5%+' 'LowerVolume set-volume 5%-' 'Mute set-mute toggle'; do
+  set -- $k
+  keys="$keys<keybind key=\"XF86Audio$1\"><action name=\"Execute\"><command>wpctl $2 @DEFAULT_AUDIO_SINK@ $3</command></action></keybind>"
+done
+sed -i "s|</keyboard>|$keys</keyboard>|" /etc/redme/openbox.xml
+sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="RedME OS"/' /etc/os-release
+sed -i 's|<name>Clearlooks</name>|<name>RedME</name>|' /etc/redme/openbox.xml
